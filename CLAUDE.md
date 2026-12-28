@@ -199,7 +199,7 @@ project, and monitor accounts and investments.
   hand. The borrower's identity (Lokesh, Kumar, ...) is never a new
   account or a new column — it lives in `merchant` and the item
   description, exactly like an ordinary External Transfer. Because a
-  `LoanToOthers` destination still has a real external counterparty
+  `LoanToOthers` source or destination still has a real external counterparty
   (unlike a POSB Bank → MariBank internal move), it is the one exception
   to "an internal Transfer has no counterparty to show": `save-capture.
   service.ts`'s `resolveMerchantForSave()`, `ReviewScreen.tsx`'s
@@ -224,8 +224,8 @@ project, and monitor accounts and investments.
   (filter by account + read merchant), not a new column. That query is
   now built: `services/finance/receivable-breakdown.service.ts`'s
   `getReceivableBreakdown()` derives an "Outstanding by Person" list for
-  one Receivable account, shown only in that account's own Account Detail
-  page (never on Dashboard, never a separate page) — the same
+  one Receivable account, shown in Account Detail and on the Dashboard's
+  Receivables tab — the same
   derive-on-read, no-new-table design as Investment Portfolio Version 1
   (§10), reusing `account-posting.service.ts`'s `computePostingDeltas()`
   per transaction rather than a second currency-conversion

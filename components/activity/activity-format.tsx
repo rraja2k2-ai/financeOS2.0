@@ -1,3 +1,4 @@
+import { touchesReceivable } from "@/constants/accounts";
 /**
  * Shared display formatting for Activity's transaction data — extracted so
  * TransactionCard.tsx (the card) and ActivityView.tsx (the card list + its own
@@ -74,6 +75,7 @@ export type TransactionTitleInput = {
   transactionType: string;
   merchant: string | null;
   sourceAccountName: string | null;
+  sourceAccountType?: string | null;
   destinationAccountName: string | null;
   /** account_type of the destination account, when resolved — omit/null for a caller that
    *  hasn't threaded it through yet, which preserves the pre-existing "any resolved
@@ -86,7 +88,7 @@ export type TransactionTitleInput = {
  *  transfer, since a Receivable account (one per currency) still has a real external counterparty
  *  (merchant) that source+destination alone can't express. */
 function isGenuineInternalTransfer(t: TransactionTitleInput): boolean {
-  return t.transactionType === TRANSACTION_TYPES.TRANSFER && !!t.destinationAccountName && t.destinationAccountType !== "LoanToOthers";
+  return t.transactionType === TRANSACTION_TYPES.TRANSFER && !!t.destinationAccountName && !touchesReceivable(t.sourceAccountType, t.destinationAccountType);
 }
 
 /** Bug Fix (Transfer Title Truncation) — the title is one CSS `truncate` span shared

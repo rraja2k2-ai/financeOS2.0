@@ -1,5 +1,7 @@
 "use client";
 
+import { ReceivableList } from "@/components/accounts/ReceivableList";
+import type { ReceivableAccount } from "@/services/finance/receivable-breakdown.service";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -21,6 +23,7 @@ import { deleteTransactionRequest, fetchReceiptPagesRequest } from "@/lib/transa
 export type DashboardViewProps = {
   monthLabel: string;
   netCash: NetCashPosition;
+  receivables: ReceivableAccount[];
   budget: {
     budgetedSgd: number;
     spentSgd: number;
@@ -68,6 +71,7 @@ function fmt(n: number, decimals = 2) {
 export function DashboardView({
   monthLabel,
   netCash,
+  receivables,
   budget,
   incomeSgd,
   expenseSgd,
@@ -259,6 +263,23 @@ export function DashboardView({
                     ))
                   )}
                 </div>
+                {isLoans && receivables.length > 0 && (
+                  <section className="mt-4 border-t border-border pt-3">
+                    <h3 className="text-sm font-bold">Who owes you</h3>
+                    {hidden ? (
+                      <p className="mt-2 text-xs text-muted-foreground">Show amounts to see names and balances.</p>
+                    ) : receivables.map(({ id, name, breakdown }) => (
+                      <div key={id} className="mt-3">
+                        <Link href={`/accounts/${id}`} className="mb-1.5 flex justify-between text-xs font-semibold text-primary">
+                          <span>{name}</span><span>Account history →</span>
+                        </Link>
+                        {breakdown ? <ReceivableList breakdown={breakdown} /> : (
+                          <p role="alert" className="text-xs text-destructive">Could not load balances by person.</p>
+                        )}
+                      </div>
+                    ))}
+                  </section>
+                )}
               </div>
             );
           })()}
@@ -375,6 +396,7 @@ export function DashboardView({
               const titleInput = {
                 transactionType: t.transactionType,
                 merchant: t.merchant,
+                sourceAccountType: t.sourceAccountId ? accountTypeById[t.sourceAccountId] : null,
                 sourceAccountName: t.sourceAccountId ? (accountNameById[t.sourceAccountId] ?? null) : null,
                 destinationAccountName: t.targetAccountId ? (accountNameById[t.targetAccountId] ?? null) : null,
                 destinationAccountType: t.targetAccountId ? (accountTypeById[t.targetAccountId] ?? null) : null,

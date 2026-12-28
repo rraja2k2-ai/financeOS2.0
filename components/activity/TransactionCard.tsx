@@ -76,6 +76,7 @@ export function TransactionCard({
   const titleInput = {
     transactionType: t.transactionType,
     merchant: t.merchant,
+    sourceAccountType: t.sourceAccountId ? accountTypeById[t.sourceAccountId] : null,
     sourceAccountName: t.sourceAccountId ? (accountNameById[t.sourceAccountId] ?? null) : null,
     destinationAccountName: t.targetAccountId ? (accountNameById[t.targetAccountId] ?? null) : null,
     destinationAccountType: t.targetAccountId ? (accountTypeById[t.targetAccountId] ?? null) : null,

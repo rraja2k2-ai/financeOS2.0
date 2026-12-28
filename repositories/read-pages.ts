@@ -9,16 +9,21 @@ export async function readPages<T>(
     data: T[] | null;
     count: number | null;
     error: unknown;
-  }>
+  }>,
+  limit = Infinity
 ): Promise<T[]> {
   const rows: T[] = [];
-  do {
-    const { data, count, error } = await read(rows.length, rows.length + 999);
+  while (rows.length < limit) {
+    const { data, count, error } = await read(
+      rows.length,
+      Math.min(rows.length + 999, limit - 1)
+    );
     if (error) throw error;
     if (count === null || !data || (!data.length && rows.length < count)) {
       throw new Error("Incomplete transaction query response");
     }
     rows.push(...data);
     if (rows.length >= count) return rows;
-  } while (true);
+  }
+  return rows;
 }

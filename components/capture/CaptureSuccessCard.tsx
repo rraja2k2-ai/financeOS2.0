@@ -1,3 +1,4 @@
+import { touchesReceivable } from "@/constants/accounts";
 import { cn } from "@/lib/utils";
 import { TRANSACTION_TYPES } from "@/constants/transaction-types";
 
@@ -22,6 +23,7 @@ export type CaptureSuccessSummary = {
    *  Receivables carve-out: a "LoanToOthers" destination still has a real counterparty
    *  (mirrors ReviewScreen's/resolveMerchantForSave's own carve-out), so typeSpecificRows()
    *  shows both the Destination Account AND the counterparty for that one case. */
+  sourceAccountType?: string | null;
   destinationAccountType: string | null;
 };
 
@@ -157,13 +159,13 @@ function typeSpecificRows(summary: CaptureSuccessSummary) {
       // Lending / Receivables carve-out: a "LoanToOthers" destination resolves to a real
       // account (Receivables) but still has a real external counterparty behind it — show
       // BOTH rows, never just Destination Account alone, so the person isn't lost.
-      const isReceivableDestination = !!summary.destinationAccount && summary.destinationAccountType === "LoanToOthers";
+      const isReceivable = touchesReceivable(summary.sourceAccountType, summary.destinationAccountType);
       return (
         <>
           <SummaryRow label="Type" value="Transfer" />
           <SummaryRow label="Source Account" value={summary.account ?? "—"} />
           {summary.destinationAccount && <SummaryRow label="Destination Account" value={summary.destinationAccount} />}
-          {(!summary.destinationAccount || isReceivableDestination) && (
+          {(!summary.destinationAccount || isReceivable) && (
             <SummaryRow label="External Party" value={summary.merchant ?? "—"} />
           )}
         </>

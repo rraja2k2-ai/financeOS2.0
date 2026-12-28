@@ -1,5 +1,6 @@
 "use client";
 
+import { touchesReceivable } from "@/constants/accounts";
 import { useState } from "react";
 import { FolderKanban, Pencil, Receipt as ReceiptIcon, Wallet, X } from "lucide-react";
 import { currencyPrefix } from "@/lib/currency";
@@ -32,6 +33,7 @@ export function TransactionDetailView({
   result,
   capturedAt,
   headerId,
+  sourceAccountType,
   destinationAccountType,
   onBack,
   onEdit,
@@ -47,6 +49,7 @@ export function TransactionDetailView({
    *  ReviewScreen's own destinationAccountType). Lets isInternalTransfer below tell a
    *  genuine internal Transfer apart from a Lending move into a Receivable account (one
    *  per currency), which still has a real external counterparty (merchant). */
+  sourceAccountType?: string | null;
   destinationAccountType?: string | null;
   /** Back — returns to exactly where the user came from (the filtered list, or the
    *  default Activity browsing view). Callers render this as an overlay, never a route
@@ -85,7 +88,7 @@ export function TransactionDetailView({
   // destination (a Receivable account (one per currency)) is the one carve-out — it still has a real
   // external counterparty (merchant) that source+destination alone can't identify.
   const isInternalTransfer =
-    transactionType === TRANSACTION_TYPES.TRANSFER && !!headerSuggestions.destinationAccount && destinationAccountType !== "LoanToOthers";
+    transactionType === TRANSACTION_TYPES.TRANSFER && !!headerSuggestions.destinationAccount && !touchesReceivable(sourceAccountType, destinationAccountType);
   const merchantLabel = MERCHANT_FIELD_LABELS[transactionType];
   const showDestination = transactionType === TRANSACTION_TYPES.TRANSFER || transactionType === TRANSACTION_TYPES.INCOME;
 

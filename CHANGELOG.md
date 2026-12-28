@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-28 - Receivables and repayments
+
+- Dashboard → Receivables and Account Detail show outstanding balances by person in each account's currency.
+- Lending and repayment transfers retain the external party on capture and edit. Settled balances disappear, credits and unassigned balances remain visible.
+- Account history reads now page through all matching transfers. Dashboard privacy mode hides names and amounts.
+- Existing entries without a linked receivable account require reconciliation. This release does not automatically change historical records.
+
 ## [1.6.0] - 2026-08-01 - Attachment Management MVP
 
 Receipt files can now be protected from cleanup, and old ones can be

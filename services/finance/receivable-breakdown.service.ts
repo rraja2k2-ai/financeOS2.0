@@ -1,6 +1,6 @@
 /**
  * Receivables person-wise outstanding analysis (Lending / Receivables milestone,
- * person-wise follow-up) — an Account Detail-only analytical view for a single
+ * person-wise follow-up) — an account-level analytical view for a single
  * `LoanToOthers` account, exactly the same "derive on read from transaction_headers, no
  * new table" design Investment Portfolio Version 1 established
  * (investment-portfolio.service.ts). No new table, no person_id/borrower_id, no
@@ -52,22 +52,24 @@ export async function getReceivableBreakdown(supabase: SupabaseClient, account: 
   // per header: this account's own.
   const currencyById = new Map([[account.id, account.currency]]);
 
-  const byPerson = new Map<string, number>();
+  const byPerson = new Map<string, PersonOutstanding>();
 
   for (const header of headers) {
+    if (header.transaction_type !== TRANSACTION_TYPES.TRANSFER) continue;
+    const person = header.merchant?.trim().replace(/\s+/g, " ");
+    if (!person) continue;
+
     const deltas = await computePostingDeltas(supabase, header, currencyById);
-    const mine = deltas.find((d) => d.accountId === account.id);
-    if (!mine || mine.delta === 0) continue;
+    const delta = deltas.reduce((sum, leg) => sum + leg.delta, 0);
+    if (!delta) continue;
 
-    const person = header.transaction_type === TRANSACTION_TYPES.TRANSFER ? header.merchant.trim() : "";
-    if (!person) continue; // falls into `unassigned` via the reconciliation residual below
-
-    byPerson.set(person, round2((byPerson.get(person) ?? 0) + mine.delta));
+    const key = person.toLowerCase();
+    const previous = byPerson.get(key);
+    byPerson.set(key, { person: previous?.person ?? person, amount: round2((previous?.amount ?? 0) + delta) });
   }
 
   const currentBalance = round2(Number(account.current_balance));
-  const byPersonList = Array.from(byPerson.entries())
-    .map(([person, amount]) => ({ person, amount }))
+  const byPersonList = Array.from(byPerson.values())
     .filter((p) => Math.round(p.amount * 100) !== 0)
     .sort((a, b) => b.amount - a.amount);
 
@@ -79,4 +81,20 @@ export async function getReceivableBreakdown(supabase: SupabaseClient, account: 
     byPerson: byPersonList,
     unassigned: round2(currentBalance - sumAssigned),
   };
+}
+
+export type ReceivableAccount = {
+  id: string;
+  name: string;
+  breakdown: ReceivableBreakdown | null;
+};
+
+export async function getActiveReceivables(supabase: SupabaseClient, accounts: Account[]): Promise<ReceivableAccount[]> {
+  return Promise.all(
+    accounts.filter((a) => a.status === "Active" && a.account_type === "LoanToOthers").map(async (account) => {
+      // A failed history read must not turn into a zero balance or block the rest of Dashboard.
+      const breakdown = await getReceivableBreakdown(supabase, account).catch(() => null);
+      return { id: account.id, name: account.account_name, breakdown };
+    })
+  );
 }

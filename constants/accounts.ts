@@ -22,3 +22,8 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
 export function accountTypeLabel(accountType: string): string {
   return (ACCOUNT_TYPE_LABELS as Record<string, string>)[accountType] ?? accountType;
 }
+
+// Lending and repayment both have a named counterparty, even with two linked accounts.
+export function touchesReceivable(source?: string | null, destination?: string | null): boolean {
+  return source === "LoanToOthers" || destination === "LoanToOthers";
+}

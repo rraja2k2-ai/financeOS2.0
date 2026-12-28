@@ -542,6 +542,7 @@ export function ActivityView({
           result={editing.result}
           capturedAt={editing.capturedAt}
           headerId={editing.headerId}
+          sourceAccountType={masterData.accounts.find((a) => a.name === editing.result.headerSuggestions.account)?.type}
           destinationAccountType={masterData.accounts.find((a) => a.name === editing.result.headerSuggestions.destinationAccount)?.type ?? null}
           onBack={closeDetails}
           onEdit={() => setDetailMode("edit")}

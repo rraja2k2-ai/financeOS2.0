@@ -169,6 +169,7 @@ export async function updateReviewedTransaction(
     reviewed.header.project,
     reviewed.header.destinationAccount
   );
+  const sourceAccountType = accounts.find((a) => a.id === sourceAccountId)?.account_type ?? null;
   const destinationAccountType = destinationAccountId ? (accounts.find((a) => a.id === destinationAccountId)?.account_type ?? null) : null;
 
   const subtotal = round2(reviewed.items.reduce((sum, i) => sum + (Number(i.amount) || 0), 0));
@@ -192,7 +193,7 @@ export async function updateReviewedTransaction(
 
   await transactionService.updateTransaction(supabase, headerId, {
     header: {
-      merchant: resolveMerchantForSave(reviewed.header.transactionType, reviewed.header.merchant, destinationAccountId, destinationAccountType),
+      merchant: resolveMerchantForSave(reviewed.header.transactionType, reviewed.header.merchant, destinationAccountId, destinationAccountType, sourceAccountType),
       transaction_date: reviewed.header.transactionDate.trim() || new Date().toISOString().slice(0, 10),
       transaction_type: reviewed.header.transactionType,
       currency,

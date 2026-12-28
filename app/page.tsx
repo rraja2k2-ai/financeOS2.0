@@ -1,3 +1,4 @@
+import { getActiveReceivables } from "@/services/finance/receivable-breakdown.service";
 import { createServerSupabaseClient } from "@/lib/supabase";
 import { accountRepository, projectRepository } from "@/repositories";
 import { getNetCashPosition } from "@/services/finance/net-cash.service";
@@ -38,7 +39,10 @@ export default async function DashboardPage() {
     getMonthlyIncomeAndExpense(supabase, start, end),
   ]);
 
-  const netCash = await getNetCashPosition(supabase, accounts);
+  const [netCash, receivables] = await Promise.all([
+    getNetCashPosition(supabase, accounts),
+    getActiveReceivables(supabase, accounts),
+  ]);
 
   const genericProject = projects.find((p) => p.project_name === "Generic");
   let budget: { budgetedSgd: number; spentSgd: number; remainingSgd: number; isCarriedForward: boolean; sourceMonth: string | null } | null = null;
@@ -69,6 +73,7 @@ export default async function DashboardPage() {
     <DashboardView
       monthLabel={label}
       netCash={netCash}
+      receivables={receivables}
       budget={budget}
       incomeSgd={monthlyIncomeAndExpense.incomeSgd}
       expenseSgd={monthlyIncomeAndExpense.expenseSgd}

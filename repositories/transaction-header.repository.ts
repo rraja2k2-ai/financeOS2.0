@@ -77,23 +77,18 @@ export async function listByAccountId(
   accountId: string,
   options: { startDate?: string; endDate?: string; limit?: number } = {}
 ): Promise<TransactionHeader[]> {
-  let query = supabase
-    .from("transaction_headers")
-    .select("*")
-    .or(`source_account_id.eq.${accountId},target_account_id.eq.${accountId}`)
-    .order("transaction_date", { ascending: false })
-    .order("created_at", { ascending: false });
-
-  if (options.startDate) query = query.gte("transaction_date", options.startDate);
-  if (options.endDate) query = query.lte("transaction_date", options.endDate);
-  if (options.limit) query = query.limit(options.limit);
-
-  const { data, error } = await query;
-  if (error) {
-    throw error;
-  }
-
-  return data || [];
+  return readPages<TransactionHeader>((from, to) => {
+    let query = supabase
+      .from("transaction_headers")
+      .select("*", { count: "exact" })
+      .or(`source_account_id.eq.${accountId},target_account_id.eq.${accountId}`)
+      .order("transaction_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id");
+    if (options.startDate) query = query.gte("transaction_date", options.startDate);
+    if (options.endDate) query = query.lte("transaction_date", options.endDate);
+    return query.range(from, to);
+  }, options.limit);
 }
 
 /** Whether ANY transaction references this account, as source or target (e.g. a transfer
