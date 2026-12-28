@@ -1,3 +1,4 @@
+import { readPages } from "./read-pages";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TransactionItem } from "@/domain/transaction-item";
 
@@ -26,29 +27,29 @@ export async function list(supabase: SupabaseClient): Promise<TransactionItem[]>
 }
 
 export async function listByHeaderId(supabase: SupabaseClient, headerId: string): Promise<TransactionItem[]> {
-  const { data, error } = await supabase
-    .from("transaction_items")
-    .select("*")
-    .eq("header_id", headerId);
-
-  if (error) {
-    throw error;
-  }
-
-  return data || [];
+  return listByHeaderIds(supabase, [headerId]);
 }
 
-/** Bulk fetch, e.g. all items belonging to a set of headers in a date range. */
+// Bound the UUID filter in the request URL independently of the response row cap.
+const HEADER_BATCH_SIZE = 100;
+
 export async function listByHeaderIds(supabase: SupabaseClient, headerIds: string[]): Promise<TransactionItem[]> {
-  if (headerIds.length === 0) return [];
-
-  const { data, error } = await supabase.from("transaction_items").select("*").in("header_id", headerIds);
-
-  if (error) {
-    throw error;
+  const ids = Array.from(new Set(headerIds));
+  const items: TransactionItem[] = [];
+  for (let i = 0; i < ids.length; i += HEADER_BATCH_SIZE) {
+    const batch = ids.slice(i, i + HEADER_BATCH_SIZE);
+    const rows = await readPages<TransactionItem>((from, to) =>
+      supabase
+        .from("transaction_items")
+        .select("*", { count: "exact" })
+        .in("header_id", batch)
+        .order("created_at")
+        .order("id")
+        .range(from, to)
+    );
+    items.push(...rows);
   }
-
-  return data || [];
+  return items;
 }
 
 export async function insert(supabase: SupabaseClient, item: Omit<TransactionItem, "id" | "created_at" | "updated_at">): Promise<TransactionItem> {

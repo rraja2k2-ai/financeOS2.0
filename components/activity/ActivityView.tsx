@@ -15,7 +15,7 @@ import { ReceiptViewer, type ReceiptViewerPage } from "@/components/activity/Rec
 import { TransactionDetailView } from "@/components/activity/TransactionDetailView";
 import { TransactionCard } from "@/components/activity/TransactionCard";
 import { fmt } from "@/components/activity/activity-format";
-import { FilteredLineItemList, filterLineItems, type FilteredLineItem } from "@/components/activity/FilteredLineItemList";
+import { FilteredLineItemList, filterLineItems, searchLineItems, type FilteredLineItem } from "@/components/activity/FilteredLineItemList";
 import { useTransactionEditor } from "@/hooks/useTransactionEditor";
 import { useOverflowMenu } from "@/hooks/useOverflowMenu";
 import { isExpenseTransaction } from "@/lib/expense-filter";
@@ -307,17 +307,7 @@ export function ActivityView({
   // only in their predicate. groupTxns is already category-filtered upstream (inPeriod
   // above), so a "milk" search while a category chip is active still only searches
   // within that category — never a separate, conflicting narrowing step.
-  const matchedItems: FilteredLineItem[] = useMemo(() => {
-    if (!q) return [];
-    return filterLineItems(
-      groupTxns,
-      (item, t) =>
-        (item.description ?? "").toLowerCase().includes(q) ||
-        (item.primaryCategory ?? "").toLowerCase().includes(q) ||
-        (item.secondaryCategory ?? "").toLowerCase().includes(q) ||
-        (t.merchant ?? "").toLowerCase().includes(q)
-    );
-  }, [groupTxns, q]);
+  const matchedItems = useMemo(() => searchLineItems(groupTxns, q), [groupTxns, q]);
 
   const categoryFilteredItems: FilteredLineItem[] = useMemo(() => {
     if (!categoryFilter || q) return [];

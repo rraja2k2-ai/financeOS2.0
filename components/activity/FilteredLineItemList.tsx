@@ -40,6 +40,19 @@ export function filterLineItems(
   return results;
 }
 
+export function searchLineItems(groupTxns: ActivityTransaction[], query: string): FilteredLineItem[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return filterLineItems(
+    groupTxns,
+    (item, t) =>
+      (item.description ?? "").toLowerCase().includes(q) ||
+      (item.primaryCategory ?? "").toLowerCase().includes(q) ||
+      (item.secondaryCategory ?? "").toLowerCase().includes(q) ||
+      (t.merchant ?? "").toLowerCase().includes(q)
+  );
+}
+
 export function categoryPath(primary: string | null, secondary: string | null): string {
   if (primary && secondary) return `${primary} > ${secondary}`;
   return primary ?? secondary ?? "—";

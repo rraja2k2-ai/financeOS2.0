@@ -1,3 +1,4 @@
+import { readPages } from "./read-pages";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TransactionHeader } from "@/domain/transaction-header";
 
@@ -48,17 +49,15 @@ export async function listByDateRange(
   startDate: string,
   endDate: string
 ): Promise<TransactionHeader[]> {
-  const { data, error } = await supabase
-    .from("transaction_headers")
-    .select("*")
-    .gte("transaction_date", startDate)
-    .lte("transaction_date", endDate);
-
-  if (error) {
-    throw error;
-  }
-
-  return data || [];
+  return readPages<TransactionHeader>((from, to) =>
+    supabase
+      .from("transaction_headers")
+      .select("*", { count: "exact" })
+      .gte("transaction_date", startDate)
+      .lte("transaction_date", endDate)
+      .order("id")
+      .range(from, to)
+  );
 }
 
 /**
